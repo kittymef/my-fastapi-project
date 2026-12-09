@@ -1,0 +1,22 @@
+name: Deploy with migrations
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: migration-deploy
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -f todo_app/Dockerfile.migrations -t todo-migrations:latest todo_app/
+      - run: |
+          docker volume create todo_migration_data
+          docker rm -f todo-migrations || true
+          docker run --rm -v todo_migration_data:/app/data todo-migrations:latest alembic upgrade head
+          docker run -d --name todo-migrations -p 127.0.0.1:8200:80 -v todo_migration_data:/app/data todo-migrations:latest
+          curl --retry 10 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:8200/docs >/dev/null
+
