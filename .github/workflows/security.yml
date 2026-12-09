@@ -1,0 +1,17 @@
+name: Security and quality
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements-dev.txt ruff bandit pip-audit
+      - run: ruff check todo_app shorturl_app tests
+      - run: bandit -r todo_app shorturl_app -ll
+      - run: pip-audit -r todo_app/requirements.txt
+      - run: pip-audit -r shorturl_app/requirements.txt
